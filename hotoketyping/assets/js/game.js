@@ -79,6 +79,39 @@ document.addEventListener('DOMContentLoaded', () => {
   // モーダル等での表示順（一番上が仏、一番下が普通の人）
   const faceOrder = ['buddha', 'hermit', 'teacher', 'artisan', 'mother', 'boss', 'normal'];
 
+  // 上位%目安算出用の基準スコアテーブル（[笑顔スコア, 上位%目安]）
+  const SCORE_PERCENT_BENCHMARKS = [
+    [0, 100],
+    [1, 90],
+    [301, 70],
+    [1001, 50],
+    [2801, 32],
+    [6601, 18],
+    [13601, 8],
+    [25301, 3],
+    [45401, 1],
+    [53200, 0.5]
+  ];
+
+  function estimateTopPercent(score) {
+    if (!score || score <= 0) return null;
+
+    const bench = SCORE_PERCENT_BENCHMARKS;
+    if (score <= bench[0][0]) return bench[0][1];
+    if (score >= bench[bench.length - 1][0]) return bench[bench.length - 1][1];
+
+    for (let i = 0; i < bench.length - 1; i++) {
+      const [s1, p1] = bench[i];
+      const [s2, p2] = bench[i + 1];
+      if (score >= s1 && score <= s2) {
+        const ratio = (score - s1) / (s2 - s1);
+        const interpolated = p1 + (p2 - p1) * ratio;
+        return Math.max(0.1, Number(interpolated.toFixed(1)));
+      }
+    }
+    return 50;
+  }
+
   // サウンド再生用のヘルパー（sound.jsのWeb Audio API機能と連携）
   function playSoundEffect(type) {
     // ★ サウンド設定がOFFの場合は再生しない
@@ -1213,25 +1246,17 @@ document.addEventListener('DOMContentLoaded', () => {
       font-family: 'Segoe UI', sans-serif;
     `;
 
-    let rankings = JSON.parse(localStorage.getItem('hotoke_rankings') || '[]');
-    let totalPlayers = rankings.length;
-    if (totalPlayers > 5000) totalPlayers = 5000;
-    if (totalPlayers < 1) totalPlayers = 1;
-
-    let myRank = 1;
-    for (let i = 0; i < rankings.length; i++) {
-      if ((rankings[i].smileCount || 0) > currentSmileCount) {
-        myRank++;
-      }
-    }
-    if (myRank > 5000) myRank = 5000;
+    const topPercent = estimateTopPercent(currentSmileCount);
+    const rankDisplayHtml = topPercent !== null
+      ? `<span>上位 <span style="font-size: 24px; color: #2563eb; font-weight: bold;">${topPercent}%</span></span>`
+      : `<span>-- <span style="font-size: 20px; color: #64748b; font-weight: bold;">--%</span></span>`;
 
     tab.innerHTML = `
       <div style="background: #ffffff; padding: 25px; border-radius: 12px; width: 320px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); text-align: center; position: relative;">
         <h3 style="margin-top: 0; color: #1e293b; font-size: 1.2rem;">ランキング</h3>
         <div style="margin: 25px 0; font-size: 18px; color: #1e293b; display: flex; align-items: center; justify-content: center; gap: 10px;">
           <span style="color: #cbd5e1; font-size: 20px;">❖</span>
-          <span><b>${totalPlayers}人中</b> <span style="font-size: 24px; color: #2563eb; font-weight: bold;">${myRank}位</span></span>
+          ${rankDisplayHtml}
           <span style="color: #cbd5e1; font-size: 20px;">❖</span>
         </div>
         <button id="closeRankingTabBtn" style="background: #64748b; color: #fff; border: none; padding: 8px 20px; border-radius: 6px; cursor: pointer; font-weight: bold;">閉じる</button>
