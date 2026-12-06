@@ -19,6 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let keyIntervals = [];
   let lastKeyTime = null;
   let isTimeoutEnd = false; // タイムアップフラグ
+  let isCpuBattleMode = false; // CPU対戦モードフラグ
 
   // タイピング入力を有効にするかどうかのフラグ
   let isTypingEnabled = false;
@@ -32,6 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 画面遷移アニメーションタイマー保持用
   let transitionTimeout = null;
+  let wordReadyTimeout = null;
 
   // ゲームクリアに必要な単語数（メーター満タンの閾値基準）
   const totalWordsToClear = 10;
@@ -444,6 +446,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function clearPendingGameTimers() {
+    if (transitionTimeout) {
+      clearTimeout(transitionTimeout);
+      transitionTimeout = null;
+    }
+    if (wordReadyTimeout) {
+      clearTimeout(wordReadyTimeout);
+      wordReadyTimeout = null;
+    }
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+  }
+
   // ゲーム開始・入力のトリガー（キーボードイベント）
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space') {
@@ -460,10 +477,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const isCookieVisible = cookieBanner && cookieBanner.style.display === 'flex';
 
       if (!activeModal && !isCookieVisible) {
+        isCpuBattleMode = false;
         setupGameScreen(); // スペースキーでは画面切り替え・準備のみ行い、タイマーはスタートしない
       }
-    } else if (e.code === 'Escape' && (gameState === 'PLAYING' || gameState === 'WAITING_FIRST_KEY')) {
+    } else if (e.code === 'Escape' && (gameState === 'PLAYING' || gameState === 'WAITING_FIRST_KEY' || gameState === 'RESULT')) {
       e.preventDefault();
+      if (window.CpuBattle && typeof window.CpuBattle.cancel === 'function') {
+        window.CpuBattle.cancel();
+      }
+      isCpuBattleMode = false;
       returnToHome();
     } else if (gameState === 'PLAYING' || gameState === 'WAITING_FIRST_KEY') {
       // フェード完了後の0.5秒間が経過するまでは入力を無効化
@@ -476,18 +498,13 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // スペースキー押下時にプレイ画面を準備する関数（タイマーはまだ走らせない）
-  function setupGameScreen() {
-    if (gameState === 'PLAYING' || gameState === 'WAITING_FIRST_KEY') return;
+  function setupGameScreen(forceRestart = false) {
+    if (!forceRestart && (gameState === 'PLAYING' || gameState === 'WAITING_FIRST_KEY')) return;
 
-    if (transitionTimeout) {
-      clearTimeout(transitionTimeout);
-      transitionTimeout = null;
-    }
+    clearPendingGameTimers();
 
-    if (timerInterval) {
-      clearInterval(timerInterval);
-      timerInterval = null;
-    }
+    const existingResult = document.getElementById('gameResultOverlay');
+    if (existingResult) existingResult.remove();
 
     if (typeof WordSystem !== 'undefined' && typeof WordSystem.resetGame === 'function') {
       WordSystem.resetGame();
@@ -538,21 +555,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // フェードインの完了（300ms）を待つ
       transitionTimeout = setTimeout(() => {
-        screenHome.style.display = 'none';
+        if (screenHome) screenHome.style.display = 'none';
         transitionTimeout = null;
 
         // フェードインが完全に終わったここからさらに0.5秒（500ms）待ってからタイピング入力を有効にする
-        setTimeout(() => {
+        wordReadyTimeout = setTimeout(() => {
+          wordReadyTimeout = null;
           setNextWord(0.0);
           isTypingEnabled = true;
         }, 500);
 
       }, 300);
+    } else if (screenGame) {
+      screenGame.style.display = 'flex';
+      screenGame.style.visibility = 'visible';
+      screenGame.style.opacity = '1';
+      setNextWord(0.0);
+      isTypingEnabled = true;
     }
   }
 
   // 最初の1文字が正しく打たれた瞬間に正式スタートする関数
   function startTimerAndPlay() {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
     gameState = 'PLAYING';
     startTime = Date.now();
 
@@ -611,7 +639,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function setNextWord(progress) {
     if (typeof WordSystem !== 'undefined' && typeof WordSystem.getNextWord === 'function') {
-      currentWord = WordSystem.getNextWord(progress);
+      const picked = WordSystem.getNextWord(progress);
+      if (picked && (picked.text || picked.kana || picked.romaji)) {
+        currentWord = {
+          text: picked.text || picked.kana || picked.romaji,
+          kana: picked.kana || picked.text || picked.romaji,
+          romaji: picked.romaji || picked.kana || picked.text
+        };
+      } else {
+        currentWord = { text: "仏タイピング", kana: "ほとけたいぴんぐ", romaji: "hotoketaiping" };
+      }
     } else {
       currentWord = { text: "仏タイピング", kana: "ほとけたいぴんぐ", romaji: "hotoketaiping" };
     }
@@ -774,6 +811,13 @@ document.addEventListener('DOMContentLoaded', () => {
     updateFaceMorph(1.0);
     playSoundEffect('finish');
 
+    if (isCpuBattleMode && window.CpuBattle && typeof window.CpuBattle.finishPlayer === 'function') {
+      const playerElapsedMs = Math.max(100, elapsedTime * 1000);
+      isCpuBattleMode = false;
+      window.CpuBattle.finishPlayer(playerElapsedMs);
+      return;
+    }
+
     savePlayResult();
     showResultOverlay();
   }
@@ -849,6 +893,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function evaluateAndUnlockRanks(resultData) {
     const finalScore = resultData.smileCount;
+
+    if (finalScore <= 0) {
+      window.lastEarnedRankName = 'なし';
+      updateRankModalUI();
+      return;
+    }
 
     let currentPlayMatchedRank = rankDefinitions[0];
     rankDefinitions.forEach(rank => {
@@ -1133,7 +1183,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- リザルト画面（全ボタン完備版） ---
   function showResultOverlay() {
     const faceLabel = faceNames[selectedFace] || '人';
-    const earnedRankDisplay = window.lastEarnedRankName || '初めての笑顔';
+    const earnedRankDisplay = smileCount === 0 ? 'なし' : (window.lastEarnedRankName || '初めての笑顔');
 
     const mainResultText = `1分間で<br>${smileCount}回${faceLabel}を笑顔にしました`;
 
@@ -1142,32 +1192,28 @@ document.addEventListener('DOMContentLoaded', () => {
     overlay.style.cssText = `
       position: absolute; top: 0; left: 0; width: 100%; height: 100%;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      z-index: 100; box-sizing: border-box; pointer-events: none;
+      z-index: 100; box-sizing: border-box; pointer-events: none; padding: 16px;
     `;
 
     overlay.innerHTML = `
-      <div style="background: rgba(255, 255, 255, 0.95); border-radius: 16px; padding: 24px; width: 340px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); text-align: center; position: relative; pointer-events: auto; font-family: 'Segoe UI', sans-serif;">
+      <div style="background: rgba(255, 255, 255, 0.95); border-radius: 22px; padding: 36px 32px; width: 510px; max-width: 96%; box-shadow: 0 14px 38px rgba(0,0,0,0.32); text-align: center; position: relative; pointer-events: auto; font-family: 'Segoe UI', sans-serif; box-sizing: border-box;">
 
-        <div style="width: 140px; height: 140px; background: #f8fafc; border: 4px solid #1f2937; clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%); margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 13px; line-height: 1.4; color: #1f2937; text-align: center; padding: 10px; box-sizing: border-box;">
+        <div style="width: 210px; height: 210px; background: #f8fafc; border: 5px solid #1f2937; clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%); margin: 0 auto 22px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 19px; line-height: 1.45; color: #1f2937; text-align: center; padding: 16px; box-sizing: border-box;">
           ${mainResultText}
         </div>
 
-        <div style="background: #f1f5f9; border: 2px solid #cbd5e1; border-radius: 8px; padding: 10px; margin-bottom: 25px; font-weight: bold; color: #334155; font-size: 14px; position: relative;">
+        <div style="background: #f1f5f9; border: 2px solid #cbd5e1; border-radius: 12px; padding: 14px 18px; margin-bottom: 28px; font-weight: bold; color: #334155; font-size: 20px; position: relative;">
           ランク: ${earnedRankDisplay}
         </div>
 
-        <button id="resultOpenRankBtn" style="position: absolute; left: 15px; bottom: 75px; background: #2563eb; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">
-          獲得したランクを見る
-        </button>
-
-        <div style="display: flex; justify-content: center; align-items: center; gap: 10px;">
-          <button id="resBackHomeBtn" title="ホームに戻る" style="width: 42px; height: 42px; background: #e2e8f0; border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px;">🏠</button>
-          <button id="resRestartBtn" title="もう一度" style="width: 42px; height: 42px; background: #e2e8f0; border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px;">🔄</button>
-          <button id="resOverviewBtn" title="概要" style="width: 42px; height: 42px; background: #e2e8f0; border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px;">📋</button>
-          <button id="resShareXBtn" title="Xにポスト" style="width: 42px; height: 42px; background: #000000; border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
-            <img src="./assets/img/x.png" alt="X" style="width: 18px; height: 18px; object-fit: contain;">
+        <div style="display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: nowrap;">
+          <button id="resBackHomeBtn" title="ホームに戻る" style="width: 58px; height: 58px; background: #e2e8f0; border: none; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 25px; flex-shrink: 0;">🏠</button>
+          <button id="resRestartBtn" title="もう一度" style="width: 58px; height: 58px; background: #e2e8f0; border: none; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 25px; flex-shrink: 0;">🔄</button>
+          <button id="resOverviewBtn" title="概要" style="width: 58px; height: 58px; background: #e2e8f0; border: none; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 25px; flex-shrink: 0;">📋</button>
+          <button id="resShareXBtn" title="Xにポスト" style="width: 58px; height: 58px; background: #000000; border: none; border-radius: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <img src="./assets/img/x.png" alt="X" style="width: 25px; height: 25px; object-fit: contain;">
           </button>
-          <button id="resRankingBtn" title="ランキング" style="height: 42px; background: #e2e8f0; border: none; border-radius: 8px; cursor: pointer; padding: 0 12px; font-weight: bold; font-size: 12px; color: #1e293b;">ランキング</button>
+          <button id="resRankingBtn" title="ランキング" style="height: 58px; background: #e2e8f0; border: none; border-radius: 12px; cursor: pointer; padding: 0 20px; font-weight: bold; font-size: 17px; color: #1e293b; flex-shrink: 0; white-space: nowrap;">ランキング</button>
         </div>
 
       </div>
@@ -1182,16 +1228,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('resRestartBtn').addEventListener('click', () => {
       overlay.remove();
-      setupGameScreen();
-    });
-
-    document.getElementById('resultOpenRankBtn').addEventListener('click', () => {
-      updateRankModalUI();
-      const rankModal = document.getElementById('rankModal');
-      if (rankModal) {
-        rankModal.style.display = 'block';
-        rankModal.classList.add('modal-overlay-active');
-      }
+      setupGameScreen(true);
     });
 
     document.getElementById('resOverviewBtn').addEventListener('click', () => {
@@ -1273,16 +1310,12 @@ document.addEventListener('DOMContentLoaded', () => {
   function returnToHome() {
     gameState = 'HOME';
     isTypingEnabled = false;
+    isCpuBattleMode = false;
 
-    if (transitionTimeout) {
-      clearTimeout(transitionTimeout);
-      transitionTimeout = null;
-    }
+    clearPendingGameTimers();
 
-    if (timerInterval) {
-      clearInterval(timerInterval);
-      timerInterval = null;
-    }
+    const existingResult = document.getElementById('gameResultOverlay');
+    if (existingResult) existingResult.remove();
 
     if (screenHome && screenGame) {
       screenHome.style.transition = 'opacity 0.3s ease';
@@ -1296,11 +1329,20 @@ document.addEventListener('DOMContentLoaded', () => {
       screenHome.style.opacity = '1';
 
       transitionTimeout = setTimeout(() => {
-        screenGame.style.display = 'none';
+        if (screenGame) screenGame.style.display = 'none';
         transitionTimeout = null;
       }, 300);
     }
   }
+
+  window.startGameFromCpuBattle = function() {
+    isCpuBattleMode = true;
+    setupGameScreen(true);
+  };
+
+  window.returnToHomeFromCpuBattle = function() {
+    returnToHome();
+  };
 
   window.addEventListener('storage', (e) => {
     if (e.key === null || e.key === 'hotoke_play_history') {

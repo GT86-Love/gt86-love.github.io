@@ -40,6 +40,110 @@
       position: relative;
     }
 
+    .game-screen-box.cpu-battle-active,
+    #screenGame.cpu-battle-active {
+      max-width: 1040px;
+      aspect-ratio: auto;
+      height: 460px;
+      min-height: 460px;
+      overflow: visible;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: 1fr;
+      gap: 14px;
+      align-items: stretch;
+      padding: 0;
+      background-color: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+
+    .cpu-player-label {
+      display: none;
+      font-weight: bold;
+      font-size: 0.95rem;
+      color: #1d4ed8;
+      padding: 0 15px;
+      box-sizing: border-box;
+      width: 100%;
+    }
+
+    #screenGame.cpu-battle-active .cpu-player-label {
+      display: block;
+      grid-column: 1;
+      grid-row: 1;
+      align-self: start;
+      margin-top: 12px;
+      z-index: 2;
+    }
+
+    #screenGame.cpu-battle-active .game-top-hud,
+    #screenGame.cpu-battle-active .face-display-area,
+    #screenGame.cpu-battle-active .smile-meter-container,
+    #screenGame.cpu-battle-active .typing-word-box {
+      grid-column: 1;
+      grid-row: 1;
+      width: 100%;
+      max-width: 100%;
+      margin-top: 0;
+      margin-bottom: 0;
+      background-color: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      box-sizing: border-box;
+      z-index: 2;
+    }
+
+    #screenGame.cpu-battle-active .game-top-hud {
+      align-self: start;
+      margin-top: 36px !important;
+      padding: 0 15px !important;
+    }
+
+    #screenGame.cpu-battle-active .face-display-area {
+      align-self: center;
+      height: 150px !important;
+      min-height: 150px !important;
+      max-height: 150px !important;
+      margin-bottom: 34px !important;
+    }
+
+    #screenGame.cpu-battle-active .smile-meter-container {
+      align-self: end;
+      margin-bottom: 74px !important;
+      padding: 0 24px !important;
+    }
+
+    #screenGame.cpu-battle-active .typing-word-box {
+      align-self: end;
+      margin-bottom: 12px !important;
+      padding: 0 15px !important;
+    }
+
+    #screenGame.cpu-battle-active::before {
+      content: "";
+      grid-column: 1;
+      grid-row: 1;
+      background-color: #ffffff;
+      border: 2px solid #3b82f6;
+      border-radius: 12px;
+      box-sizing: border-box;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    #screenGame.cpu-battle-active #cpuBattleSplitView,
+    .game-screen-box.cpu-battle-active #cpuBattleSplitView {
+      grid-column: 2;
+      grid-row: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
     .game-header-banner {
       width: 100%;
       display: flex;
@@ -100,6 +204,54 @@
       align-items: center;
       justify-content: center;
       box-sizing: border-box;
+    }
+
+    .home-other-mode-area {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      max-width: 520px;
+      margin: 10px auto 0 auto;
+      padding: 0 12px;
+      box-sizing: border-box;
+    }
+
+    .other-mode-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .other-mode-footer {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: auto;
+      width: 100%;
+    }
+
+    .other-mode-footer .btn-close-modal {
+      width: auto;
+      margin-top: 0;
+    }
+
+    .cpu-level-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
+    #cpuBattleSplitView {
+      display: none;
+      width: 100%;
+      flex-direction: column;
+      box-sizing: border-box;
+    }
+
+    .game-screen-box.cpu-battle-active #cpuBattleSplitView,
+    #screenGame.cpu-battle-active #cpuBattleSplitView {
+      display: flex;
     }
 
     /* 説明枠の左側に広告をインラインで配置するコンテナ */
@@ -169,6 +321,40 @@
         height: auto;
         min-height: 400px;
       }
+
+      .game-screen-box.cpu-battle-active,
+      #screenGame.cpu-battle-active {
+        max-width: 100%;
+        height: auto;
+        min-height: 420px;
+        grid-template-columns: 1fr !important;
+        grid-template-rows: none;
+      }
+
+      #screenGame.cpu-battle-active::before {
+        display: none;
+      }
+
+      #screenGame.cpu-battle-active .cpu-player-label,
+      #screenGame.cpu-battle-active .game-top-hud,
+      #screenGame.cpu-battle-active .face-display-area,
+      #screenGame.cpu-battle-active .smile-meter-container,
+      #screenGame.cpu-battle-active .typing-word-box,
+      #screenGame.cpu-battle-active #cpuBattleSplitView,
+      .game-screen-box.cpu-battle-active #cpuBattleSplitView {
+        grid-column: 1;
+        grid-row: auto;
+        align-self: stretch;
+        margin: 0 !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        background-color: #ffffff !important;
+      }
+
+      #cpuBattleSplitView {
+        flex-direction: column;
+      }
       
       .game-logo-svg {
         max-width: 160px;
@@ -232,6 +418,10 @@
           <button class="menu-btn" id="openPlayRecordBtn"><img src="./assets/img/buttons/play_record.png" alt="" class="btn-icon" style="width: 16px; height: 16px; vertical-align: middle; margin-right: 4px;">タイピング実績</button>
           <button class="menu-btn" id="openSettingsModalBtn"><img src="./assets/img/buttons/typing_settings.png" alt="" class="btn-icon" style="width: 16px; height: 16px; vertical-align: middle; margin-right: 4px;">タイピング設定</button>
           <button class="menu-btn backup-active-glow" id="openBackupModalBtn"><img src="./assets/img/buttons/backup.png" alt="" class="btn-icon" style="width: 16px; height: 16px; vertical-align: middle; margin-right: 4px;">バックアップ</button>
+        </div>
+        <!-- 一番下の空いている箇所：その他のタイピングモード -->
+        <div class="home-other-mode-area">
+          <button class="menu-btn" id="openOtherModeModalBtn">その他のタイピングモード</button>
         </div>
 
         <!-- 各種モーダル・オーバーレイ置き場（プレイ画面内に収納） -->
@@ -379,10 +569,38 @@
           </div>
         </div>
 
+        <!-- 10. その他のタイピングモードモーダル -->
+        <div class="modal-overlay" id="otherModeModal">
+          <div class="modal-content">
+            <h3>その他のタイピングモード</h3>
+            <div class="other-mode-list">
+              <button class="menu-btn" id="openCpuBattleModalBtn">コンピュータと対戦</button>
+            </div>
+            <div class="other-mode-footer">
+              <button class="btn-close-modal" data-target="otherModeModal">閉じる</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 11. コンピュータと対戦モーダル -->
+        <div class="modal-overlay" id="cpuBattleModal">
+          <div class="modal-content">
+            <h3>競うコンピュータの強さを選択してください。</h3>
+            <div class="cpu-level-list">
+              <button class="menu-btn" data-cpu-level="slow">のんびり</button>
+              <button class="menu-btn" data-cpu-level="normal">通常</button>
+              <button class="menu-btn" data-cpu-level="fast">速い</button>
+              <button class="menu-btn" data-cpu-level="master">達人</button>
+            </div>
+            <button class="btn-close-modal" data-target="cpuBattleModal">閉じる</button>
+          </div>
+        </div>
+
       </section>
 
       <!-- プレイ中のゲーム画面（デフォルト非表示） -->
       <section class="game-screen-box playing-active-screen" id="screenGame" style="display: none;">
+        <div class="cpu-player-label">あなた</div>
         <div class="game-top-hud" style="display: flex; justify-content: space-between; align-items: center; padding: 6px 15px 0 15px; box-sizing: border-box; width: 100%;">
           <div id="timerDisplay" style="font-size: 1.25rem; font-weight: bold; color: var(--text-main);">0.0秒</div>
           <div id="smileCountDisplayContainer" style="font-size: 1.25rem; font-weight: bold; color: var(--text-main);">
@@ -421,7 +639,7 @@
           </div>
           <div class="about-item">
             <h3>操作方法</h3>
-            <p>開始方法：ホーム画面でスペースキーを押すとプレイ画面へ切り替わり、最初の1文字目を入力した瞬間にタイマーと計測がスタートします。<br>入力とフォーカス復帰：文字の入力はキーボードで行います。プレイ中にAltキーなどを押してブラウザの入力フォーカスが外れた場合は、画面内を一度クリックするとそのまま入力を再開できます。<br>中断とやり直し：練習の途中でEscキーを押すことでプレイを中断し、ホーム画面へ戻ることができます。<br><br>結果画面の活用：1分間の終了後に表示される結果画面では、クリップボードボタンから正確率や1秒あたりの平均タイプ数などの記録を確認できます。また、Xボタンでスコアを投稿したり、矢印ボタンからすぐに再挑戦したりすることも可能です。</p>
+            <p>開始方法：ホーム画面でスペースキーを押すとプレイ画面へ切り替わり、最初の1文字目を入力した瞬間にタイマーと計測がスタートします。<br>入力とフォーカス復帰：文字の入力はキーボードで行います。プレイ中にAltキーなどを押してブラウザの入力フォーカスが外れた場合は、画面内を一度クリックするとそのまま入力を再開できます。<br>中断とやり直し：練習の途中でEscキーを押すとプレイを中断し、ホーム画面へ戻ることができます。<br><br>結果画面の活用：1分間の終了後に表示される結果画面では、クリップボードボタンから正確率や1秒あたりの平均タイプ数などの記録を確認できます。また、Xボタンでスコアを投稿したり、矢印ボタンからすぐに再挑戦したりすることも可能です。</p>
           </div>
           <div class="about-item">
             <h3>上達のポイント</h3>
@@ -437,7 +655,7 @@
           </div>
           <div class="about-item">
             <h3>よくある質問</h3>
-            <p>Q. 学校や職場のパソコンでも利用できますか？<br>A. はい、ソフトのインストールや特別なプラグインは不要なため、Webブラウザがあればそのまま利用できます。動作が重くなったり入力が遅延したりしないよう軽量化を行っています。なお、学校や施設のフィルタリングソフトでアクセスが制限される場合は、管理者またはICT担当者へ相談のうえ、本サイトのURL許可設定をご確認ください。<br><br>Q. プレイ中の入力内容や個人情報は保存しますか？<br>A. 通常のタイピング練習中に個人情報を収集することはありません。お問い合わせフォームからご連絡いただいた場合のみ、返信および対応に必要な範囲で一時的に情報を保持します。詳しい取り扱いについてはプライバシーポリシーをご確認ください。<br><br>Q. 途中でキー入力が反応しなくなったときはどうすればいいですか？<br>A. ブラウザのアドレスバーや別ウィンドウにフォーカスが移っている可能性があります。画面の余白部分を一度クリックしてから、再度キーボードを入力してください。それでも改善しない場合は、ページの再読み込みをお試しください。それでも改善しない場合は、画面上部のお問い合わせにて、ご報告いただけると幸いです。<br><br>Q. 同じワードを何度も練習して指を慣らすことはできますか？<br>A. 1分間のプレイ中はランダムに出題されますが、終了後に矢印ボタンから何度でもすぐに再挑戦できます。正確率を練習で上げていくと、柔軟にスムーズに打てるようになります。</p>
+            <p>Q. 学校や職場のパソコンでも利用できますか？<br>A. はい、ソフトのインストールや特別なプラグインは不要なため、Webブラウザがあればそのまま利用できます。動作が重くなったり入力が遅延したりしないよう軽量化を行っています。なお、学校や施設のフィルタリングソフトでアクセスが制限される場合は、管理者またはICT担当者へ相談のうえ、本サイトのURL許可設定をご確認ください。<br><br>Q. プレイ中の入力内容や個人情報は保存されますか？<br>A. 通常のタイピング練習中に個人情報を収集することはありません。お問い合わせフォームからご連絡いただいた場合のみ、返信および対応に必要な範囲で一時的に情報を保持します。詳しい取り扱いについてはプライバシーポリシーをご確認ください。<br><br>Q. 途中でキー入力が反応しなくなったときはどうすればいいですか？<br>A. ブラウザのアドレスバーや別ウィンドウにフォーカスが移っている可能性があります。画面の余白部分を一度クリックしてから、再度キーボードを入力してください。それでも改善しない場合は、ページの再読み込みをお試しください。それでも改善しない場合は、画面上部のお問い合わせにて、ご報告いただけると幸いです。<br><br>Q. 同じワードを何度も練習して指を慣らすことはできますか？<br>A. 1分間のプレイ中はランダムに出題されますが、終了後に矢印ボタンから何度でもすぐに再挑戦できます。正確率を練習で上げていくと、柔軟にスムーズに打てるようになります。</p>
           </div>
           <div class="about-item">
             <h3>不具合や動作改善について</h3>
@@ -461,6 +679,7 @@
   <script src="./assets/js/sound.js"></script>
   <script src="./assets/js/romaji-engine.js"></script>
   <script src="./assets/js/game.js"></script>
+  <script src="./assets/js/cpu-battle.js"></script>
   <script src="./assets/js/main.js"></script>
 
   <!-- 共通ヘッダー・フッターの非同期読み込みスクリプト -->
